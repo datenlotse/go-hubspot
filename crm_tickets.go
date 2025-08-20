@@ -15,6 +15,7 @@ type CrmTicketsServivce interface {
 	Archive(ticketId string) error
 	Update(ticketId string, reqData *CrmTicketUpdateRequest) (*CrmTicket, error)
 	Search(reqData *CrmTicketSearchRequest) (*CrmTicketsList, error)
+	BatchRead(reqData *CrmTicketBatchReadRequest) (*CrmTicketBatchReadResponse, error)
 }
 
 // CrmTicketsServivceOp handles communication with the CRM tickets endpoints of the HubSpot API.
@@ -144,6 +145,34 @@ type CrmTicketSearchRequest struct {
 func (s *CrmTicketsServivceOp) Search(reqData *CrmTicketSearchRequest) (*CrmTicketsList, error) {
 	var resource CrmTicketsList
 	path := fmt.Sprintf("%s/search", s.crmTicketsPath)
+	if err := s.client.Post(path, reqData, &resource); err != nil {
+		return nil, err
+	}
+	return &resource, nil
+}
+
+type CrmTicketBatchReadRequest struct {
+	Inputs                []*CrmTicketBatchReadInput `json:"inputs"`
+	Properties            []*HsStr                   `json:"properties,omitempty"`
+	PropertiesWithHistory []*HsStr                   `json:"propertiesWithHistory,omitempty"`
+}
+
+type CrmTicketBatchReadInput struct {
+	Id *HsStr `json:"id"`
+}
+
+type CrmTicketBatchReadResponse struct {
+	Results     []*CrmTicket `json:"results"`
+	NumErrors   *HsInt       `json:"numErrors,omitempty"`
+	Errors      []*HsStr     `json:"errors,omitempty"`
+	RequestedAt *HsTime      `json:"requestedAt,omitempty"`
+	StartedAt   *HsTime      `json:"startedAt,omitempty"`
+	CompletedAt *HsTime      `json:"completedAt,omitempty"`
+}
+
+func (s *CrmTicketsServivceOp) BatchRead(reqData *CrmTicketBatchReadRequest) (*CrmTicketBatchReadResponse, error) {
+	var resource CrmTicketBatchReadResponse
+	path := fmt.Sprintf("%s/batch/read", s.crmTicketsPath)
 	if err := s.client.Post(path, reqData, &resource); err != nil {
 		return nil, err
 	}
